@@ -1,0 +1,13 @@
+# Build artifacts
+/target/
+/dist/
+/.tools/
+/.cargo-artifact-lock
+/.cargo-build-lock
+/.cargo-lock
+
+# Local logs and scratch files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
