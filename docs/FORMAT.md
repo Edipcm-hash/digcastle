@@ -247,6 +247,20 @@ mevcut dosyaların üzerine yazılmaz; Unix'te izin `0600`'dür. Yazma hatasınd
 Bu kayıt **şifrelenmemiştir** ve kasa biçiminin parçası değildir; kayıp veya çalınması o kasayı
 açmaya yeter. GUI bu işlemi asla otomatik yapmaz.
 
+### 5.3 Pano, parola görünürlüğü ve oturum kilidi (arayüz davranışı)
+
+Bu davranışlar kasa biçimini değiştirmez:
+
+- **Kopyala:** parola işletim sistemi panosuna yazılır. Arayüz yalnızca parolanın SHA-256 özetini
+  ve bir son kullanma zamanını saklar. **30 saniye** sonra pano hâlâ aynı metni içeriyorsa temizlenir;
+  kullanıcı farklı bir içerik kopyalamışsa panosuna dokunulmaz. Pano API'si kullanılamazsa egui
+  panosuna yazılır ve otomatik temizliğin devre dışı olduğu bildirilir.
+- **Göster / Rastgele öner:** açık parola alanları **15 saniye** sonra otomatik gizlenir. **Gizle**
+  veya Esc süreyi bekletmeden gizler.
+- **Oturumu kilitle (Ctrl/Cmd+L):** parola alanları sıfırlanır, formlar temizlenir, sekme Şifrele'ye
+  döner ve izlenen pano güvenli biçimde temizlenmeyi dener. Arka plan işlemi sürerken kilit
+  kullanılamaz; işçi iş parçacığı kendi parola kopyasını `Zeroizing` ile bırakır.
+
 ## 6. Anahtar dosyaları
 
 ### 6.1 `.dcpub` — ortak anahtar (1.224 bayt)

@@ -70,11 +70,19 @@ değildir; ML-KEM'in kriptografik varsayımlarına ve doğru uygulanmasına daya
   sağlayan bir dışa aktarma özelliğidir. USB güvenli saklanmalı, kasadan ayrı tutulmalı ve kayıp
   hâlinde etkilenen kasalar yeniden şifrelenmelidir.
 - **Kopyala** düğmesi parolayı işletim sistemi panosuna koyar. Pano, aynı oturumdaki diğer
-  uygulamalarca okunabilir ve işletim sistemi tarafından geçmiş/senkronizasyon gibi özelliklerle
-  saklanabilir; DigCastle panoyu temizlemez.
-- `Rastgele öner` parolayı kullanıcının görebilmesi için bir kez açar. Omuz üstünden izleme, ekran
-  yakalama ve ekran görüntüsü araçları bu ana kadar kapsam dışıdır. **Gizle** düğmesi yalnızca
-  görsel maskeleme sağlar.
+  uygulamalarca okunabilir. DigCastle 30 saniye sonra panoyu **yalnızca hâlâ aynı parolayı
+  içeriyorsa** temizler (karşılaştırma SHA-256 özetiyle yapılır; kullanıcı bu arada başka bir şey
+  kopyaladıysa panosuna dokunulmaz). Uygulama kapanırken ve **Oturumu kilitle** ile aynı koşullu
+  temizlik yeniden denenir. Pano erişilemezse kopyalama egui üzerinden yapılır ve otomatik temizlik
+  olmadan kullanıcı uyarılır. İşletim sisteminin pano geçmişi, bulut senkronizasyonu veya ekran
+  görüntüsü gibi dış kopyalar bu temizliğin dışındadır; parola en fazla 30 saniye panoda kalabilir.
+- `Rastgele öner` parolayı kullanıcının görebilmesi için açar; açık parolalar **15 saniye** sonra
+  otomatik gizlenir. **Göster** ile açılan parolalar için de aynı süre geçerlidir. **Gizle** veya
+  Esc ile süre beklenmeden gizlenebilir. Bu yalnızca görsel maskelemedir: omuz üstünden izleme, ekran
+  yakalama ve ekran görüntüsü araçları kapsam dışıdır.
+- **Oturumu kilitle** (Ctrl/Cmd+L) parola alanlarını sıfırlar, formları temizler ve izlenen panoyu
+  temizlemeyi dener. Çalışan bir arka plan işlemi varsa kilit devre dışıdır; işlem kendi parola
+  kopyasını `Zeroizing` ile işi bitince sıfırlar.
 
 ## 3. Kapsam dışı tehditler
 

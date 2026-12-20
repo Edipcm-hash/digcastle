@@ -1,9 +1,11 @@
 """Generate the bilingual DigCastle README banner."""
 from pathlib import Path
+import re
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
+VERSION = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8"), re.MULTILINE).group(1)
 OUT = ROOT / "docs" / "screenshots" / "banner.png"
 ICON = ROOT / "assets" / "icon.png"
 FONTS = ROOT / "assets" / "fonts"
@@ -66,7 +68,7 @@ draw.text(
 )
 draw.text(
     (388, 350),
-    "Rust  ·  Windows / macOS / Linux  ·  MIT  ·  v1.1.0",
+    f"Rust  ·  Windows / macOS / Linux  ·  MIT  ·  v{VERSION}",
     font=ImageFont.truetype(str(FONTS / "Barlow-Regular.ttf"), 20),
     fill=(124, 147, 177),
 )

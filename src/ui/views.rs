@@ -1,6 +1,7 @@
 //! Screen renderers for DigCastle's five main sections.
 
 use std::path::Path;
+use std::time::Instant;
 
 use eframe::egui::{
     self, vec2, Align, Align2, Color32, CornerRadius, Frame, Label, Layout, Margin, RichText,
@@ -357,9 +358,14 @@ impl DigCastleApp {
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let toggle_label = if self.encrypt.show_password {
-                    "Gizle"
+                    format!(
+                        "Gizle ({} sn)",
+                        self.encrypt
+                            .reveal_seconds_remaining(Instant::now())
+                            .max(1)
+                    )
                 } else {
-                    "Göster"
+                    "Göster".to_owned()
                 };
                 let mut changed = false;
                 ui.columns(2, |cols| {
@@ -371,8 +377,9 @@ impl DigCastleApp {
                                 .color(TEXT_SOFT),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if tiny_button(ui, toggle_label).clicked() {
-                                self.encrypt.show_password = !self.encrypt.show_password;
+                            if tiny_button(ui, &toggle_label).clicked() {
+                                let show = !self.encrypt.show_password;
+                                self.encrypt.set_password_visibility(show);
                             }
                             if tiny_button(ui, "Rastgele öner")
                                 .on_hover_text(
@@ -992,6 +999,16 @@ impl DigCastleApp {
                         .inner_margin(Margin::same(20))
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
+                            let toggle_label = if self.decrypt.show_password {
+                                format!(
+                                    "Gizle ({} sn)",
+                                    self.decrypt
+                                        .reveal_seconds_remaining(Instant::now())
+                                        .max(1)
+                                )
+                            } else {
+                                "Göster".to_owned()
+                            };
                             ui.horizontal(|ui| {
                                 ui.label(
                                     RichText::new("Parola")
@@ -999,17 +1016,9 @@ impl DigCastleApp {
                                         .color(TEXT_SOFT),
                                 );
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if tiny_button(
-                                        ui,
-                                        if self.decrypt.show_password {
-                                            "Gizle"
-                                        } else {
-                                            "Göster"
-                                        },
-                                    )
-                                    .clicked()
-                                    {
-                                        self.decrypt.show_password = !self.decrypt.show_password;
+                                    if tiny_button(ui, &toggle_label).clicked() {
+                                        let show = !self.decrypt.show_password;
+                                        self.decrypt.set_password_visibility(show);
                                     }
                                 });
                             });

@@ -7,8 +7,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, vec2, Align, Align2, Area, CentralPanel, Color32, CornerRadius, Frame, Id, Label, Layout,
-    Margin, Order, RichText, ScrollArea, Sense, SidePanel, Spinner, Stroke, Ui,
+    self, vec2, Align, Align2, Area, CentralPanel, Color32, CornerRadius, Frame, Id, Key, Label,
+    Layout, Margin, Order, RichText, ScrollArea, Sense, SidePanel, Spinner, Stroke, Ui,
 };
 use rfd::FileDialog;
 use zeroize::{Zeroize, Zeroizing};
@@ -26,9 +26,13 @@ use crate::{
     RecipientPublicKey, GENERATED_PASSWORD_CHARS, MAX_FILE_SIZE, MIN_NEW_PASSWORD_CHARS,
 };
 
+use super::clipboard::{self, ClipboardGuard, CLIPBOARD_CLEAR_SECONDS};
 use super::theme::{self, *};
 use super::widgets::*;
 use super::worker::*;
+
+/// Revealed passwords are hidden again after this many seconds.
+pub const PASSWORD_REVEAL_SECONDS: u64 = 15;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
@@ -50,6 +54,7 @@ pub struct EncryptState {
     pub password: String,
     pub confirm: String,
     pub show_password: bool,
+    pub reveal_until: Option<Instant>,
     pub result: Option<OperationSuccess>,
     pub error: Option<String>,
     /// Persistent confirmation/error for an explicit plaintext export to USB.
@@ -79,6 +84,7 @@ impl Default for EncryptState {
             password: String::new(),
             confirm: String::new(),
             show_password: false,
+            reveal_until: None,
             result: None,
             error: None,
             usb_notice: None,
@@ -92,7 +98,30 @@ impl EncryptState {
         self.password.zeroize();
         self.confirm.zeroize();
         self.show_password = false;
+        self.reveal_until = None;
         self.usb_notice = None;
+    }
+
+    pub(super) fn set_password_visibility(&mut self, show: bool) {
+        self.show_password = show;
+        self.reveal_until = if show {
+            Some(Instant::now() + Duration::from_secs(PASSWORD_REVEAL_SECONDS))
+        } else {
+            None
+        };
+    }
+
+    pub(super) fn hide_passwords(&mut self) {
+        self.show_password = false;
+        self.reveal_until = None;
+    }
+
+    pub(super) fn reveal_seconds_remaining(&self, now: Instant) -> u64 {
+        self.reveal_until
+            .map(|deadline| {
+                (deadline.saturating_duration_since(now).as_millis() as u64).div_ceil(1000)
+            })
+            .unwrap_or(0)
     }
 }
 
@@ -107,6 +136,7 @@ pub struct DecryptState {
     pub identity_error: Option<String>,
     pub password: String,
     pub show_password: bool,
+    pub reveal_until: Option<Instant>,
     pub result: Option<OperationSuccess>,
     pub error: Option<String>,
 }
@@ -174,6 +204,8 @@ pub struct DigCastleApp {
     rx: Option<Receiver<WorkerMessage>>,
     pub lock_available: bool,
     pub toast: Option<Toast>,
+    /// Cleanup timer for a password copied to the system clipboard.
+    pub clipboard_guard: Option<ClipboardGuard>,
 }
 
 impl DigCastleApp {
@@ -191,6 +223,7 @@ impl DigCastleApp {
             rx: None,
             lock_available,
             toast: None,
+            clipboard_guard: None,
         }
     }
 
@@ -282,7 +315,7 @@ impl DigCastleApp {
             } => {
                 self.encrypt.password.zeroize();
                 self.encrypt.confirm.zeroize();
-                self.encrypt.show_password = false;
+                self.encrypt.hide_passwords();
                 self.encrypt.error = None;
                 self.encrypt.result = Some(success);
                 self.encrypt.post_audit = PostEncryptAudit {
@@ -295,7 +328,7 @@ impl DigCastleApp {
             }
             WorkerResult::Decrypted(success) => {
                 self.decrypt.password.zeroize();
-                self.decrypt.show_password = false;
+                self.decrypt.hide_password();
                 self.decrypt.error = None;
                 self.decrypt.result = Some(success);
             }
@@ -395,7 +428,7 @@ impl DigCastleApp {
 
     pub fn set_decrypt_input(&mut self, path: PathBuf) {
         self.decrypt.password.zeroize();
-        self.decrypt.show_password = false;
+        self.decrypt.hide_password();
         self.decrypt.result = None;
         self.decrypt.error = None;
         self.decrypt.info = None;
@@ -460,7 +493,7 @@ impl DigCastleApp {
 
     pub fn reset_decrypt(&mut self) {
         self.decrypt.password.zeroize();
-        self.decrypt.show_password = false;
+        self.decrypt.hide_password();
         self.decrypt.input = None;
         self.decrypt.output = None;
         self.decrypt.info = None;
@@ -573,7 +606,7 @@ impl DigCastleApp {
                 let mismatch = password != self.encrypt.confirm;
                 let strength = password_strength(&password);
                 self.encrypt.confirm.zeroize();
-                self.encrypt.show_password = false;
+                self.encrypt.hide_passwords();
 
                 let validation_error = if password.chars().count() < MIN_NEW_PASSWORD_CHARS {
                     Some(format!(
@@ -741,7 +774,7 @@ impl DigCastleApp {
         match info.mode {
             ProtectionMode::Passphrase => {
                 let mut password = std::mem::take(&mut self.decrypt.password);
-                self.decrypt.show_password = false;
+                self.decrypt.hide_password();
                 if password.is_empty() {
                     password.zeroize();
                     self.decrypt.error = Some("Bu kasayı açmak için parolayı girin.".into());
@@ -872,13 +905,13 @@ impl DigCastleApp {
                 self.encrypt.confirm.zeroize();
                 self.encrypt.password = password.clone();
                 self.encrypt.confirm = password;
-                // Let the informed user see what was generated once; they can
-                // hide it again with "Gizle" or save it directly to USB.
-                self.encrypt.show_password = true;
+                // Let the informed user see what was generated, but only for
+                // a short window; they can hide it early or save it to USB.
+                self.encrypt.set_password_visibility(true);
                 self.encrypt.error = None;
                 self.encrypt.usb_notice = None;
                 self.show_toast(format!(
-                    "{GENERATED_PASSWORD_CHARS} karakterlik rastgele parola üretildi. USB'ye kaydedip gizleyebilirsin."
+                    "{GENERATED_PASSWORD_CHARS} karakterlik rastgele parola üretildi. {PASSWORD_REVEAL_SECONDS} saniye görünür; USB'ye kaydedip gizleyebilirsin."
                 ));
             }
             Err(error) => {
@@ -894,10 +927,114 @@ impl DigCastleApp {
         if self.encrypt.password.is_empty() {
             return;
         }
-        ctx.copy_text(self.encrypt.password.clone());
-        self.show_toast(
-            "Parola panoya kopyalandı. Pano diğer uygulamalar tarafından okunabilir; işin bitince temizle.",
-        );
+        match clipboard::copy_secret(&self.encrypt.password) {
+            Ok(guard) => {
+                self.clipboard_guard = Some(guard);
+                self.show_toast(format!(
+                    "Parola panoya kopyalandı. Pano {CLIPBOARD_CLEAR_SECONDS} saniye içinde otomatik temizlenecek; yine de gizli tut."
+                ));
+            }
+            Err(_) => {
+                // Fallback for environments where arboard cannot access the
+                // clipboard: egui can still write it, but cleanup is manual.
+                self.clipboard_guard = None;
+                ctx.copy_text(self.encrypt.password.clone());
+                self.show_toast(
+                    "Parola panoya kopyalandı. Otomatik pano temizliği bu ortamda kullanılamıyor; işin bitince panoyu elle temizle.",
+                );
+            }
+        }
+    }
+
+    /// Zeroes visible secrets, clears forms and removes a still-guarded
+    /// password from the clipboard. Used by the sidebar button and the
+    /// Ctrl/Cmd+L shortcut.
+    pub fn lock_session(&mut self, ctx: &egui::Context) {
+        if self.busy.is_some() {
+            self.show_toast("İşlem sürerken oturum kilitlenemez.");
+            return;
+        }
+        let clipboard_cleared = self.clear_guarded_clipboard();
+        self.encrypt.zeroize_passwords();
+        self.decrypt.zeroize_password();
+        self.encrypt = EncryptState::default();
+        self.decrypt = DecryptState::default();
+        self.tab = Tab::Encrypt;
+        self.toast = None;
+        let message = if clipboard_cleared == Some(true) {
+            "Oturum kilitlendi: parolalar, formlar ve pano temizlendi."
+        } else {
+            "Oturum kilitlendi: parolalar ve formlar temizlendi."
+        };
+        self.show_toast(message);
+        ctx.send_viewport_cmd(egui::ViewportCommand::Title(
+            "DigCastle — Post-Kuantum Kasa".into(),
+        ));
+    }
+
+    /// Clears a still-guarded clipboard password. Returns `Some(true)` when
+    /// the clipboard was cleared, `Some(false)` when it already held different
+    /// content, or `None` when there was no guard / clipboard access failed.
+    fn clear_guarded_clipboard(&mut self) -> Option<bool> {
+        let guard = self.clipboard_guard.take()?;
+        clipboard::clear_if_unchanged(&guard).ok()
+    }
+
+    /// Periodic tick: cleanup of copied passwords and auto-hide of revealed
+    /// password fields.
+    fn tick_security_timers(&mut self, ctx: &egui::Context) {
+        let now = Instant::now();
+        if let Some(guard) = self.clipboard_guard.clone() {
+            if guard.is_due(now) {
+                self.clipboard_guard = None;
+                match clipboard::clear_if_unchanged(&guard) {
+                    Ok(true) => self.show_toast("Pano güvenlik için otomatik temizlendi."),
+                    Ok(false) => {}
+                    Err(_) => {
+                        self.show_toast("Pano otomatik temizlenemedi; panoyu elle temizleyin.");
+                    }
+                }
+            }
+        }
+
+        if self.encrypt.show_password
+            && self
+                .encrypt
+                .reveal_until
+                .map(|deadline| now >= deadline)
+                .unwrap_or(true)
+        {
+            self.encrypt.hide_passwords();
+        }
+        if self.decrypt.show_password
+            && self
+                .decrypt
+                .reveal_until
+                .map(|deadline| now >= deadline)
+                .unwrap_or(true)
+        {
+            self.decrypt.hide_password();
+        }
+
+        if self.clipboard_guard.is_some()
+            || self.encrypt.show_password
+            || self.decrypt.show_password
+        {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+    }
+
+    fn handle_shortcuts(&mut self, ctx: &egui::Context) {
+        let lock_requested = ctx.input(|input| {
+            input.key_pressed(Key::L) && input.modifiers.command && !input.modifiers.shift
+        });
+        if lock_requested && self.busy.is_none() {
+            self.lock_session(ctx);
+        }
+        if ctx.input(|input| input.key_pressed(Key::Escape)) {
+            self.encrypt.hide_passwords();
+            self.decrypt.hide_password();
+        }
     }
 
     /// Opens a native folder picker and writes the plaintext password record
@@ -1199,6 +1336,43 @@ impl DigCastleApp {
                         });
                     });
 
+                ui.add_space(10.0);
+                let lock_clicked = secondary_button(
+                    ui,
+                    "Oturumu kilitle",
+                    Some(ui.available_width()),
+                    self.busy.is_none(),
+                )
+                .on_hover_text(
+                    "Parola alanlarını, formları ve kopyalanan parolayı panodan temizler (Ctrl/Cmd+L)",
+                )
+                .clicked();
+                if let Some(guard) = &self.clipboard_guard {
+                    let remaining = guard.remaining_seconds(Instant::now()).max(1);
+                    ui.add_space(7.0);
+                    ui.horizontal(|ui| {
+                        let (dot, _) = ui.allocate_exact_size(vec2(8.0, 16.0), Sense::hover());
+                        ui.painter().circle_filled(
+                            egui::pos2(dot.left() + 3.0, dot.center().y),
+                            3.0,
+                            CYAN,
+                        );
+                        ui.add(
+                            Label::new(
+                                RichText::new(format!(
+                                    "Pano {remaining} sn içinde temizlenecek"
+                                ))
+                                .font(regular(10.5))
+                                .color(CYAN),
+                            )
+                            .wrap(),
+                        );
+                    });
+                }
+                if lock_clicked {
+                    self.lock_session(ui.ctx());
+                }
+
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
                     ui.label(
                         RichText::new(format!("Sürüm {}  •  Yerel çalışır", crate::APP_VERSION))
@@ -1269,6 +1443,9 @@ impl DigCastleApp {
 
 impl Drop for DigCastleApp {
     fn drop(&mut self) {
+        if let Some(guard) = self.clipboard_guard.take() {
+            let _ = clipboard::clear_if_unchanged(&guard);
+        }
         self.encrypt.password.zeroize();
         self.encrypt.confirm.zeroize();
         self.decrypt.password.zeroize();
@@ -1277,6 +1454,8 @@ impl Drop for DigCastleApp {
 
 impl eframe::App for DigCastleApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.tick_security_timers(ctx);
+        self.handle_shortcuts(ctx);
         self.poll_worker(ctx);
         self.handle_dropped_files(ctx);
         self.expire_toast();
@@ -1333,7 +1512,29 @@ impl eframe::App for DigCastleApp {
 impl DecryptState {
     pub(super) fn zeroize_password(&mut self) {
         self.password.zeroize();
+        self.hide_password();
+    }
+
+    pub(super) fn set_password_visibility(&mut self, show: bool) {
+        self.show_password = show;
+        self.reveal_until = if show {
+            Some(Instant::now() + Duration::from_secs(PASSWORD_REVEAL_SECONDS))
+        } else {
+            None
+        };
+    }
+
+    pub(super) fn hide_password(&mut self) {
         self.show_password = false;
+        self.reveal_until = None;
+    }
+
+    pub(super) fn reveal_seconds_remaining(&self, now: Instant) -> u64 {
+        self.reveal_until
+            .map(|deadline| {
+                (deadline.saturating_duration_since(now).as_millis() as u64).div_ceil(1000)
+            })
+            .unwrap_or(0)
     }
 }
 
@@ -1382,7 +1583,9 @@ pub fn reveal_in_folder(path: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::password_strength;
+    use std::time::{Duration, Instant};
+
+    use super::{password_strength, DecryptState, EncryptState};
 
     #[test]
     fn password_strength_rejects_trivial_and_accepts_long_mixed() {
@@ -1392,5 +1595,29 @@ mod tests {
         assert!(!password_strength(&"a".repeat(30)).policy_ok);
         assert!(password_strength("Dogru At Pil Hafiye 2026!").policy_ok);
         assert!(password_strength("correct horse battery staple").policy_ok);
+    }
+
+    #[test]
+    fn revealed_passwords_get_a_deadline_and_hide_helpers_clear_it() {
+        let now = Instant::now();
+        let mut encrypt = EncryptState::default();
+        encrypt.set_password_visibility(true);
+        assert!(encrypt.show_password);
+        assert!(encrypt.reveal_until.is_some());
+        assert!(encrypt.reveal_seconds_remaining(now) <= 15);
+        assert!(encrypt.reveal_seconds_remaining(now) >= 14);
+        encrypt.hide_passwords();
+        assert!(!encrypt.show_password);
+        assert!(encrypt.reveal_until.is_none());
+
+        let mut decrypt = DecryptState::default();
+        decrypt.password.push_str("gecici-parola");
+        decrypt.set_password_visibility(true);
+        decrypt.reveal_until = Some(now - Duration::from_millis(1));
+        assert_eq!(decrypt.reveal_seconds_remaining(now), 0);
+        decrypt.zeroize_password();
+        assert!(!decrypt.show_password);
+        assert!(decrypt.reveal_until.is_none());
+        assert!(decrypt.password.is_empty());
     }
 }

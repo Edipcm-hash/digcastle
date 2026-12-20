@@ -1,6 +1,6 @@
 [package]
 name = "digcastle"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.90"
 description = "Post-quantum resistant file vault and read-only system security auditor with a native GUI"
@@ -21,6 +21,7 @@ path = "src/bin/digcastle-cli.rs"
 
 [dependencies]
 aes-gcm = { version = "0.10.3", features = ["aes", "alloc", "zeroize"] }
+arboard = { version = "3.7.0", default-features = false }
 argon2 = "0.5.3"
 clap = { version = "4.5.23", features = ["derive"] }
 eframe = { version = "0.31.1", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }

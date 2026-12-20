@@ -4,10 +4,10 @@
 
 ![Rust](https://img.shields.io/badge/Rust-1.90%2B-orange?style=flat-square&logo=rust&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.1.0-EEBC65?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.2.0-EEBC65?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-[🇹🇷 Türkçe](#tr) · [🇬🇧 English](#en) · [⬇️ Windows 1.1.0](https://github.com/Edipcm-hash/digcastle/releases/latest)
+[🇹🇷 Türkçe](#tr) · [🇬🇧 English](#en) · [⬇️ Windows 1.2.0](https://github.com/Edipcm-hash/digcastle/releases/latest)
 
 <a id="tr"></a>
 ## 🇹🇷 Türkçe
@@ -16,11 +16,12 @@
 
 - **Hibrit şifreleme:** X25519 + ML-KEM-768 → HKDF-SHA-256 → AES-256-GCM. Parola modunda Argon2id (256 MiB, 4 tur).
 - **Güçlü parola politikası:** En az 25 karakter; 40 karakterlik rastgele öneri, isteğe bağlı USB'ye parola kaydı.
+- **Oturum hijyeni:** Panoya kopyalanan parola 30 saniye sonra otomatik temizlenir; açık parolalar 15 saniye sonra gizlenir; Ctrl/Cmd+L veya kenar çubuğu düğmesiyle oturum anında kilitlenir.
 - **Şifreleme sonrası otomatik denetim:** Tüm AEAD etiketleri yeniden doğrulanır; ardından salt-okunur sistem güvenlik denetimi çalışır.
 - **Bellek sertleştirmesi:** `mlock` / `VirtualLock` ile kilitli anahtar tamponları, volatile sıfırlama, kısıtlı çekirdek dökümleri.
 - **Güvenli çıktı:** Mevcut dosyaların üzerine yazmaz; hata durumunda geçici dosyayı siler.
 
-[![Windows 1.1.0 paketini indir](https://img.shields.io/badge/Windows%201.1.0%20paketi-EEBC65?style=for-the-badge&logo=windows&logoColor=16202F)](https://github.com/Edipcm-hash/digcastle/releases/latest)
+[![Windows 1.2.0 paketini indir](https://img.shields.io/badge/Windows%201.2.0%20paketi-EEBC65?style=for-the-badge&logo=windows&logoColor=16202F)](https://github.com/Edipcm-hash/digcastle/releases/latest)
 
 **Hızlı başlangıç:** Paketi indirin, açın ve `digcastle.exe` dosyasını çalıştırın. Kaynaktan derleme: `cargo build --release --locked --bin digcastle --bin digcastle-cli` (Rust 1.90+).
 
@@ -39,11 +40,12 @@
 
 - **Hybrid encryption:** X25519 + ML-KEM-768 → HKDF-SHA-256 → AES-256-GCM; Argon2id (256 MiB, 4 passes) in passphrase mode.
 - **Hardened passphrases:** 25+ character policy, a 40-character random generator and optional password export to a user-selected USB folder.
+- **Session hygiene:** copied passwords are removed from the clipboard after 30 seconds, revealed passwords auto-hide after 15 seconds, and Ctrl/Cmd+L or the sidebar button locks the session instantly.
 - **Automatic checks after encryption:** every AEAD tag is re-verified, followed by a read-only system security audit.
 - **Memory hygiene:** page-locked key buffers (`mlock` / `VirtualLock`), zeroization and restricted core dumps.
 - **Safe output:** never overwrites existing files and removes temporary files on failure.
 
-[![Download Windows 1.1.0](https://img.shields.io/badge/Download%20Windows%201.1.0-EEBC65?style=for-the-badge&logo=windows&logoColor=16202F)](https://github.com/Edipcm-hash/digcastle/releases/latest)
+[![Download Windows 1.2.0](https://img.shields.io/badge/Download%20Windows%201.2.0-EEBC65?style=for-the-badge&logo=windows&logoColor=16202F)](https://github.com/Edipcm-hash/digcastle/releases/latest)
 
 **Quick start:** download the package, extract it and run `digcastle.exe`. Build from source with `cargo build --release --locked --bin digcastle --bin digcastle-cli` (Rust 1.90+).
 
@@ -56,5 +58,5 @@
 > **Limits:** this is not a "military-grade" certified product and has not been independently audited. Passphrase mode depends on password strength. Memory hardening does not protect against root/kernel access, DMA or cold boot. The USB password record is plaintext — keep the drive safe. Detailed format and threat-model documents are currently in Turkish.
 
 <div align="center">
-  <sub>DigCastle v1.1.0 · MIT · Built with Rust · Fonts: Barlow &amp; IBM Plex Mono (OFL)</sub>
+  <sub>DigCastle v1.2.0 · MIT · Built with Rust · Fonts: Barlow &amp; IBM Plex Mono (OFL)</sub>
 </div>

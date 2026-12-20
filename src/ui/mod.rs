@@ -1,6 +1,7 @@
 //! Native egui desktop interface.
 
 mod app;
+mod clipboard;
 mod theme;
 mod views;
 mod widgets;

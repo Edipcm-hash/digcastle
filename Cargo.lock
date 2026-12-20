@@ -949,9 +949,10 @@ dependencies = [
 
 [[package]]
 name = "digcastle"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "aes-gcm",
+ "arboard",
  "argon2",
  "clap",
  "eframe",
