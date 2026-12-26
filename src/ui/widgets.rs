@@ -2,7 +2,8 @@
 
 use eframe::egui::{
     self, vec2, Align, Align2, Button, Color32, CornerRadius, CursorIcon, FontId, Frame, Label,
-    Layout, Margin, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2,
+    Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui,
+    UiBuilder, Vec2,
 };
 
 use super::theme::*;
@@ -10,14 +11,25 @@ use crate::audit::CheckStatus;
 
 pub fn soft_frame() -> Frame {
     Frame::new()
-        .fill(Color32::from_rgb(13, 25, 43))
+        .fill(CARD_DEEP)
         .stroke(Stroke::new(1.0_f32, BORDER_SOFT))
         .corner_radius(CornerRadius::same(14))
         .inner_margin(Margin::same(18))
 }
 
 pub fn view_header(ui: &mut Ui, title: &str, subtitle: &str) {
-    ui.label(RichText::new(title).font(semibold(29.0)).color(TEXT));
+    // Small candy-coloured ribbon: a playful nod to Sweet Paranoia's neon
+    // line-art palette without competing with the heading.
+    ui.horizontal(|ui| {
+        for (index, color) in [PINK, VIOLET, CYAN, GOLD].iter().enumerate() {
+            let width = if index == 0 { 26.0 } else { 11.0 };
+            let (rect, _) = ui.allocate_exact_size(vec2(width, 4.0), Sense::hover());
+            ui.painter()
+                .rect_filled(rect, CornerRadius::same(2), *color);
+        }
+    });
+    ui.add_space(6.0);
+    ui.label(RichText::new(title).font(semibold(30.0)).color(TEXT));
     ui.add_space(3.0);
     ui.add(
         Label::new(RichText::new(subtitle).font(regular(13.8)).color(MUTED))
@@ -30,8 +42,9 @@ pub fn view_header(ui: &mut Ui, title: &str, subtitle: &str) {
 pub fn step_header(ui: &mut Ui, number: &str, title: &str) {
     ui.horizontal(|ui| {
         Frame::new()
-            .fill(gold_tint(28))
-            .corner_radius(CornerRadius::same(8))
+            .fill(violet_tint(36))
+            .stroke(Stroke::new(1.0_f32, tint(PINK, 75)))
+            .corner_radius(CornerRadius::same(9))
             .inner_margin(Margin::symmetric(9, 4))
             .show(ui, |ui| {
                 ui.label(RichText::new(number).font(semibold(13.0)).color(GOLD));
@@ -45,18 +58,18 @@ pub fn primary_button(ui: &mut Ui, text: &str, width: Option<f32>, enabled: bool
     let fill = if enabled {
         GOLD
     } else {
-        Color32::from_rgb(37, 50, 70)
+        Color32::from_rgb(40, 30, 72)
     };
     let fg = if enabled {
-        Color32::from_rgb(12, 21, 35)
+        Color32::from_rgb(29, 16, 54)
     } else {
         MUTED
     };
     let button = Button::new(RichText::new(text).font(semibold(15.0)).color(fg))
         .fill(fill)
         .stroke(Stroke::NONE)
-        .corner_radius(CornerRadius::same(11))
-        .min_size(vec2(width.unwrap_or(0.0), 46.0));
+        .corner_radius(CornerRadius::same(13))
+        .min_size(vec2(width.unwrap_or(0.0), 48.0));
     let response = ui.add_enabled(enabled, button);
     if enabled {
         response.on_hover_cursor(CursorIcon::PointingHand)
@@ -66,20 +79,20 @@ pub fn primary_button(ui: &mut Ui, text: &str, width: Option<f32>, enabled: bool
 }
 
 pub fn secondary_button(ui: &mut Ui, text: &str, width: Option<f32>, enabled: bool) -> Response {
-    let fill = if enabled {
-        Color32::from_rgb(21, 38, 61)
-    } else {
-        Color32::from_rgb(16, 27, 44)
-    };
+    let fill = if enabled { CARD_ACTIVE } else { CARD_DEEP };
     let fg = if enabled { TEXT } else { MUTED_DIM };
     let button = Button::new(RichText::new(text).font(medium(13.8)).color(fg))
         .fill(fill)
         .stroke(Stroke::new(
             1.0_f32,
-            if enabled { BORDER } else { BORDER_SOFT },
+            if enabled {
+                tint(VIOLET, 115)
+            } else {
+                BORDER_SOFT
+            },
         ))
-        .corner_radius(CornerRadius::same(10))
-        .min_size(vec2(width.unwrap_or(0.0), 38.0));
+        .corner_radius(CornerRadius::same(12))
+        .min_size(vec2(width.unwrap_or(0.0), 40.0));
     let response = ui.add_enabled(enabled, button);
     if enabled {
         response.on_hover_cursor(CursorIcon::PointingHand)
@@ -90,9 +103,9 @@ pub fn secondary_button(ui: &mut Ui, text: &str, width: Option<f32>, enabled: bo
 
 pub fn tiny_button(ui: &mut Ui, text: &str) -> Response {
     let button = Button::new(RichText::new(text).font(medium(12.0)).color(TEXT_SOFT))
-        .fill(Color32::from_rgb(18, 33, 54))
-        .stroke(Stroke::new(1.0_f32, BORDER))
-        .corner_radius(CornerRadius::same(8))
+        .fill(CARD_ACTIVE)
+        .stroke(Stroke::new(1.0_f32, tint(VIOLET, 105)))
+        .corner_radius(CornerRadius::same(9))
         .min_size(vec2(0.0, 30.0));
     ui.add(button).on_hover_cursor(CursorIcon::PointingHand)
 }
@@ -149,11 +162,37 @@ pub fn progress_bar(ui: &mut Ui, fraction: f32, color: Color32, height: f32) {
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let radius = CornerRadius::same((height * 0.5).round().clamp(1.0, 8.0) as u8);
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, radius, Color32::from_rgb(24, 40, 62));
+    painter.rect_filled(rect, radius, Color32::from_rgb(42, 30, 76));
     let fraction = fraction.clamp(0.0, 1.0);
     if fraction > 0.0 {
         let fill = Rect::from_min_size(rect.min, vec2((width * fraction).max(height), height));
         painter.rect_filled(fill, radius, color);
+    }
+}
+
+/// A tiny four-point neon sparkle used sparingly on playful surfaces.
+fn sparkle(painter: &egui::Painter, center: Pos2, radius: f32, color: Color32) {
+    let stroke = Stroke::new(1.25_f32, tint(color, 205));
+    painter.line_segment(
+        [center + vec2(-radius, 0.0), center + vec2(radius, 0.0)],
+        stroke,
+    );
+    painter.line_segment(
+        [center + vec2(0.0, -radius), center + vec2(0.0, radius)],
+        stroke,
+    );
+    let diagonal = radius * 0.45;
+    let soft = Stroke::new(1.0_f32, tint(color, 120));
+    for (dx, dy) in [
+        (diagonal, diagonal),
+        (-diagonal, diagonal),
+        (diagonal, -diagonal),
+        (-diagonal, -diagonal),
+    ] {
+        painter.line_segment(
+            [center + vec2(dx * 0.55, dy * 0.55), center + vec2(dx, dy)],
+            soft,
+        );
     }
 }
 
@@ -190,9 +229,9 @@ pub fn choice_card(
             Stroke::new(
                 if selected { 1.6_f32 } else { 1.0_f32 },
                 if selected {
-                    GOLD
+                    PINK
                 } else if hovered {
-                    tint(CYAN, 135)
+                    tint(VIOLET, 155)
                 } else {
                     BORDER
                 },
@@ -231,10 +270,10 @@ pub fn choice_card(
         painter.circle_stroke(
             center,
             7.0,
-            Stroke::new(1.4_f32, if selected { GOLD } else { MUTED_DIM }),
+            Stroke::new(1.4_f32, if selected { PINK } else { MUTED_DIM }),
         );
         if selected {
-            painter.circle_filled(center, 3.4, GOLD);
+            painter.circle_filled(center, 3.4, PINK);
         }
     }
     response
@@ -253,18 +292,18 @@ pub fn drop_zone(ui: &mut Ui, title: &str, subtitle: &str, hint: &str) -> Respon
         painter.rect_filled(
             rect,
             CornerRadius::same(16),
-            if hovered {
-                CARD_HOVER
-            } else {
-                Color32::from_rgb(14, 26, 45)
-            },
+            if hovered { CARD_HOVER } else { CARD_DEEP },
         );
         painter.rect_stroke(
             rect.shrink(0.8),
             CornerRadius::same(16),
             Stroke::new(
                 if hovered { 1.5_f32 } else { 1.0_f32 },
-                if hovered { tint(CYAN, 150) } else { BORDER },
+                if hovered {
+                    tint(PINK, 175)
+                } else {
+                    tint(VIOLET, 105)
+                },
             ),
             StrokeKind::Inside,
         );
@@ -278,6 +317,24 @@ pub fn drop_zone(ui: &mut Ui, title: &str, subtitle: &str, hint: &str) -> Respon
         painter.line_segment(
             [icon_center + vec2(-6.5, 0.0), icon_center + vec2(6.5, 0.0)],
             Stroke::new(1.8_f32, CYAN),
+        );
+        sparkle(
+            &painter,
+            Pos2::new(rect.right() - 26.0, rect.top() + 20.0),
+            4.0,
+            PINK,
+        );
+        sparkle(
+            &painter,
+            Pos2::new(rect.left() + 26.0, rect.bottom() - 20.0),
+            3.0,
+            LIME,
+        );
+        painter.circle_filled(Pos2::new(rect.right() - 41.0, rect.top() + 34.0), 1.7, GOLD);
+        painter.circle_filled(
+            Pos2::new(rect.left() + 40.0, rect.bottom() - 34.0),
+            1.7,
+            VIOLET,
         );
 
         painter.text(
@@ -305,10 +362,126 @@ pub fn drop_zone(ui: &mut Ui, title: &str, subtitle: &str, hint: &str) -> Respon
     response
 }
 
+/// Colourful line icons for the sidebar navigation, inspired by the candy-neon
+/// icon sets of the Sweet Paranoia theme family.
+#[derive(Clone, Copy)]
+pub enum NavIcon {
+    Lock,
+    Unlock,
+    Key,
+    ShieldCheck,
+    Eye,
+}
+
+fn arc_points(center: Pos2, radius: f32, start_deg: f32, end_deg: f32) -> Vec<Pos2> {
+    let steps = 18;
+    (0..=steps)
+        .map(|step| {
+            let t = step as f32 / steps as f32;
+            let angle = (start_deg + (end_deg - start_deg) * t).to_radians();
+            Pos2::new(
+                center.x + radius * angle.cos(),
+                center.y + radius * angle.sin(),
+            )
+        })
+        .collect()
+}
+
+fn paint_nav_icon(painter: &egui::Painter, rect: Rect, icon: NavIcon, color: Color32) {
+    let center = rect.center();
+    let r = rect.width() * 0.5;
+    let x = center.x;
+    let y = center.y;
+    let stroke = Stroke::new(1.7_f32, color);
+
+    match icon {
+        NavIcon::Lock | NavIcon::Unlock => {
+            let body = Rect::from_min_max(
+                Pos2::new(x - r * 0.62, y - r * 0.05),
+                Pos2::new(x + r * 0.62, y + r * 0.66),
+            );
+            painter.rect_stroke(body, CornerRadius::same(3), stroke, StrokeKind::Inside);
+            painter.circle_filled(Pos2::new(x, y + r * 0.27), 1.35, color);
+            let arc_center = Pos2::new(x, y - r * 0.05);
+            let arc = if matches!(icon, NavIcon::Lock) {
+                arc_points(arc_center, r * 0.40, 180.0, 360.0)
+            } else {
+                arc_points(arc_center, r * 0.40, 180.0, 305.0)
+            };
+            painter.add(Shape::line(arc, stroke));
+        }
+        NavIcon::Key => {
+            let head = Pos2::new(x - r * 0.36, y - r * 0.10);
+            painter.circle_stroke(head, r * 0.36, stroke);
+            painter.line_segment(
+                [
+                    Pos2::new(head.x + r * 0.34, head.y),
+                    Pos2::new(x + r * 0.80, head.y),
+                ],
+                stroke,
+            );
+            painter.line_segment(
+                [
+                    Pos2::new(x + r * 0.42, head.y),
+                    Pos2::new(x + r * 0.42, head.y + r * 0.30),
+                ],
+                stroke,
+            );
+            painter.line_segment(
+                [
+                    Pos2::new(x + r * 0.68, head.y),
+                    Pos2::new(x + r * 0.68, head.y + r * 0.24),
+                ],
+                stroke,
+            );
+        }
+        NavIcon::ShieldCheck => {
+            let shield = vec![
+                Pos2::new(x, y - r * 0.80),
+                Pos2::new(x + r * 0.68, y - r * 0.52),
+                Pos2::new(x + r * 0.62, y + r * 0.10),
+                Pos2::new(x, y + r * 0.86),
+                Pos2::new(x - r * 0.62, y + r * 0.10),
+                Pos2::new(x - r * 0.68, y - r * 0.52),
+                Pos2::new(x, y - r * 0.80),
+            ];
+            painter.add(Shape::line(shield, stroke));
+            let check = vec![
+                Pos2::new(x - r * 0.30, y),
+                Pos2::new(x - r * 0.06, y + r * 0.24),
+                Pos2::new(x + r * 0.34, y - r * 0.24),
+            ];
+            painter.add(Shape::line(check, Stroke::new(1.9_f32, color)));
+        }
+        NavIcon::Eye => {
+            let steps = 20;
+            let mut upper = Vec::with_capacity(steps + 1);
+            let mut lower = Vec::with_capacity(steps + 1);
+            for step in 0..=steps {
+                let t = step as f32 / steps as f32;
+                let px = x - r * 0.84 + r * 1.68 * t;
+                let bulge = (std::f32::consts::PI * t).sin() * r * 0.54;
+                upper.push(Pos2::new(px, y - bulge));
+                lower.push(Pos2::new(px, y + bulge));
+            }
+            painter.add(Shape::line(upper, stroke));
+            painter.add(Shape::line(lower, stroke));
+            painter.circle_stroke(center, r * 0.31, stroke);
+            painter.circle_filled(center, r * 0.10, color);
+        }
+    }
+}
+
 /// Navigation row for the sidebar. Returns the click response.
-pub fn nav_button(ui: &mut Ui, index: &str, label: &str, active: bool) -> Response {
+pub fn nav_button(
+    ui: &mut Ui,
+    label: &str,
+    active: bool,
+    accent: Color32,
+    icon: NavIcon,
+) -> Response {
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 48.0), Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
 
     if ui.is_rect_visible(rect) {
@@ -317,53 +490,87 @@ pub fn nav_button(ui: &mut Ui, index: &str, label: &str, active: bool) -> Respon
         let fill = if active {
             CARD_ACTIVE
         } else if hovered {
-            Color32::from_rgb(17, 31, 52)
+            CARD_HOVER
         } else {
             Color32::TRANSPARENT
         };
-        painter.rect_filled(rect, CornerRadius::same(10), fill);
+        painter.rect_filled(rect, CornerRadius::same(13), fill);
         if active {
-            let bar = Rect::from_min_size(
-                Pos2::new(rect.left() + 1.0, rect.center().y - 12.0),
-                vec2(3.0, 24.0),
+            painter.rect_stroke(
+                rect.shrink(0.6),
+                CornerRadius::same(13),
+                Stroke::new(1.0_f32, tint(accent, 105)),
+                StrokeKind::Inside,
             );
-            painter.rect_filled(bar, CornerRadius::same(2), GOLD);
+            let bar = Rect::from_min_size(
+                Pos2::new(rect.left() + 1.5, rect.center().y - 13.0),
+                vec2(3.0, 26.0),
+            );
+            painter.rect_filled(bar, CornerRadius::same(2), accent);
         }
-        painter.text(
-            Pos2::new(rect.left() + 15.0, rect.center().y),
-            Align2::LEFT_CENTER,
-            index,
-            mono(10.5),
-            if active { GOLD } else { MUTED_DIM },
+
+        let tile = Rect::from_min_size(
+            Pos2::new(rect.left() + 10.0, rect.center().y - 16.0),
+            vec2(32.0, 32.0),
         );
+        painter.rect_filled(
+            tile,
+            CornerRadius::same(10),
+            tint(accent, if active { 42 } else { 24 }),
+        );
+        painter.rect_stroke(
+            tile,
+            CornerRadius::same(10),
+            Stroke::new(1.0_f32, tint(accent, if active { 150 } else { 68 })),
+            StrokeKind::Inside,
+        );
+        paint_nav_icon(
+            &painter,
+            tile.shrink(7.0),
+            icon,
+            if active || hovered {
+                accent
+            } else {
+                tint(accent, 220)
+            },
+        );
+
         painter.text(
-            Pos2::new(rect.left() + 45.0, rect.center().y),
+            Pos2::new(rect.left() + 52.0, rect.center().y),
             Align2::LEFT_CENTER,
             label,
-            medium(15.0),
+            medium(14.8),
             if active || hovered { TEXT } else { TEXT_SOFT },
         );
     }
     response
 }
 
-/// Miniature vector castle used in the sidebar brand block.
+/// Miniature vector castle used in the sidebar brand block, now in the sweet
+/// neon palette: pink left tower, lemon keep and cyan right tower.
 pub fn paint_logo(ui: &mut Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
     let painter = ui.painter_at(rect);
-    let radius = CornerRadius::same((size * 0.25).round() as u8);
-    painter.rect_filled(rect, radius, Color32::from_rgb(17, 32, 54));
+    let radius = CornerRadius::same((size * 0.27).round() as u8);
+    painter.rect_filled(rect, radius, Color32::from_rgb(29, 17, 58));
     painter.rect_stroke(
         rect.shrink(1.0),
         radius,
-        Stroke::new((size * 0.025).max(1.0), tint(GOLD, 180)),
+        Stroke::new((size * 0.032).max(1.0), tint(PINK, 210)),
         StrokeKind::Inside,
     );
 
     let x = rect.left();
     let y = rect.top();
-    let gold = GOLD;
     let block = |x0: f32, y0: f32, x1: f32, y1: f32, r: f32| {
+        let center = (x0 + x1) * 0.5;
+        let color = if center < 0.43 {
+            PINK
+        } else if center > 0.57 {
+            CYAN
+        } else {
+            GOLD
+        };
         let r = CornerRadius::same(r.round().clamp(1.0, 6.0) as u8);
         painter.rect_filled(
             Rect::from_min_max(
@@ -371,7 +578,7 @@ pub fn paint_logo(ui: &mut Ui, size: f32) {
                 Pos2::new(x + size * x1, y + size * y1),
             ),
             r,
-            gold,
+            color,
         );
     };
 
@@ -397,7 +604,7 @@ pub fn paint_logo(ui: &mut Ui, size: f32) {
     painter.rect_filled(
         door,
         CornerRadius::same((size * 0.07).round() as u8),
-        Color32::from_rgb(8, 19, 34),
+        Color32::from_rgb(21, 12, 42),
     );
     let key_center = Pos2::new(x + size * 0.50, y + size * 0.65);
     painter.circle_filled(key_center, size * 0.038, CYAN);
@@ -406,6 +613,12 @@ pub fn paint_logo(ui: &mut Ui, size: f32) {
         Pos2::new(x + size * 0.514, y + size * 0.74),
     );
     painter.rect_filled(key_stem, CornerRadius::same(1), CYAN);
+    sparkle(
+        &painter,
+        Pos2::new(x + size * 0.81, y + size * 0.18),
+        size * 0.055,
+        VIOLET,
+    );
 }
 
 pub fn error_banner(ui: &mut Ui, message: &str) {
@@ -420,7 +633,7 @@ pub fn error_banner(ui: &mut Ui, message: &str) {
                 Label::new(
                     RichText::new(message)
                         .font(regular(13.0))
-                        .color(Color32::from_rgb(255, 186, 196)),
+                        .color(Color32::from_rgb(255, 199, 216)),
                 )
                 .wrap(),
             );
@@ -439,7 +652,7 @@ pub fn success_banner(ui: &mut Ui, message: &str) {
                 Label::new(
                     RichText::new(message)
                         .font(regular(13.0))
-                        .color(Color32::from_rgb(165, 238, 207)),
+                        .color(Color32::from_rgb(190, 250, 215)),
                 )
                 .wrap(),
             );
@@ -458,7 +671,7 @@ pub fn info_banner(ui: &mut Ui, message: &str) {
                 Label::new(
                     RichText::new(message)
                         .font(regular(12.8))
-                        .color(Color32::from_rgb(176, 226, 234)),
+                        .color(Color32::from_rgb(198, 240, 247)),
                 )
                 .wrap(),
             );

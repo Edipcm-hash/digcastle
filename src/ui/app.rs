@@ -1192,7 +1192,7 @@ impl DigCastleApp {
                 .interactable(false)
                 .show(ctx, |ui| {
                     Frame::new()
-                        .fill(Color32::from_rgb(20, 40, 63))
+                        .fill(CARD_ACTIVE)
                         .stroke(Stroke::new(1.0_f32, tint(CYAN, 130)))
                         .corner_radius(CornerRadius::same(12))
                         .inner_margin(Margin::symmetric(18, 11))
@@ -1216,7 +1216,7 @@ impl DigCastleApp {
                 .interactable(false)
                 .show(ctx, |ui| {
                     Frame::new()
-                        .fill(Color32::from_rgb(16, 43, 65))
+                        .fill(CARD_ACTIVE)
                         .stroke(Stroke::new(1.5_f32, CYAN))
                         .corner_radius(CornerRadius::same(14))
                         .inner_margin(Margin::symmetric(22, 12))
@@ -1276,14 +1276,14 @@ impl DigCastleApp {
                 ui.add_space(5.0);
 
                 let tabs = [
-                    (Tab::Encrypt, "01", "Şifrele"),
-                    (Tab::Decrypt, "02", "Şifreyi Çöz"),
-                    (Tab::Keys, "03", "Anahtarlar"),
-                    (Tab::Audit, "04", "Sistem Denetimi"),
-                    (Tab::Security, "05", "Güvenlik Modeli"),
+                    (Tab::Encrypt, "Şifrele", GOLD, NavIcon::Lock),
+                    (Tab::Decrypt, "Şifreyi Çöz", CYAN, NavIcon::Unlock),
+                    (Tab::Keys, "Anahtarlar", PINK, NavIcon::Key),
+                    (Tab::Audit, "Sistem Denetimi", LIME, NavIcon::ShieldCheck),
+                    (Tab::Security, "Güvenlik Modeli", VIOLET, NavIcon::Eye),
                 ];
-                for (tab, index, label) in tabs {
-                    if nav_button(ui, index, label, self.tab == tab).clicked() {
+                for (tab, label, accent, icon) in tabs {
+                    if nav_button(ui, label, self.tab == tab, accent, icon).clicked() {
                         self.switch_tab(tab, ui.ctx());
                     }
                     ui.add_space(3.0);
@@ -1291,7 +1291,7 @@ impl DigCastleApp {
 
                 ui.add_space(22.0);
                 Frame::new()
-                    .fill(Color32::from_rgb(14, 27, 46))
+                    .fill(CARD_DEEP)
                     .stroke(Stroke::new(1.0_f32, BORDER_SOFT))
                     .corner_radius(CornerRadius::same(14))
                     .inner_margin(Margin::same(14))
@@ -1394,7 +1394,7 @@ impl DigCastleApp {
             return;
         };
         Frame::new()
-            .fill(Color32::from_rgb(15, 31, 51))
+            .fill(CARD_DEEP)
             .stroke(Stroke::new(1.0_f32, tint(CYAN, 85)))
             .corner_radius(CornerRadius::same(14))
             .inner_margin(Margin::symmetric(16, 12))
@@ -1470,7 +1470,7 @@ impl eframe::App for DigCastleApp {
             )
             .show(ctx, |ui| {
                 ScrollArea::vertical()
-                    .id_salt("digcastle_main_scroll")
+                    .id_salt(format!("digcastle_main_scroll_{:?}", self.tab))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());

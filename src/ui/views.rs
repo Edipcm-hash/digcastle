@@ -637,7 +637,7 @@ impl DigCastleApp {
         let mut another = false;
         let mut open_now = false;
         Frame::new()
-            .fill(Color32::from_rgb(12, 31, 42))
+            .fill(CARD_SUCCESS)
             .stroke(Stroke::new(1.0_f32, green_tint(110)))
             .corner_radius(CornerRadius::same(18))
             .inner_margin(Margin::same(26))
@@ -765,7 +765,7 @@ impl DigCastleApp {
         let mut retry = false;
 
         Frame::new()
-            .fill(Color32::from_rgb(13, 25, 43))
+            .fill(CARD_DEEP)
             .stroke(Stroke::new(1.0_f32, cyan_tint(70)))
             .corner_radius(CornerRadius::same(18))
             .inner_margin(Margin::same(20))
@@ -1230,7 +1230,7 @@ impl DigCastleApp {
         let mut another = false;
         let mut encrypt_new = false;
         Frame::new()
-            .fill(Color32::from_rgb(12, 31, 42))
+            .fill(CARD_SUCCESS)
             .stroke(Stroke::new(1.0_f32, green_tint(110)))
             .corner_radius(CornerRadius::same(18))
             .inner_margin(Margin::same(26))
@@ -1350,7 +1350,7 @@ impl DigCastleApp {
 
         if let Some(outcome) = self.keys.result.clone() {
             Frame::new()
-                .fill(Color32::from_rgb(12, 31, 42))
+                .fill(CARD_SUCCESS)
                 .stroke(Stroke::new(1.0_f32, green_tint(110)))
                 .corner_radius(CornerRadius::same(18))
                 .inner_margin(Margin::same(22))
@@ -1495,7 +1495,7 @@ impl DigCastleApp {
         ui.add_space(16.0);
         ui.columns(2, |cols| {
             Frame::new()
-                .fill(Color32::from_rgb(13, 25, 43))
+                .fill(CARD_DEEP)
                 .stroke(Stroke::new(1.0_f32, green_tint(55)))
                 .corner_radius(CornerRadius::same(14))
                 .inner_margin(Margin::same(16))
@@ -1523,7 +1523,7 @@ impl DigCastleApp {
                     );
                 });
             Frame::new()
-                .fill(Color32::from_rgb(13, 25, 43))
+                .fill(CARD_DEEP)
                 .stroke(Stroke::new(1.0_f32, amber_tint(65)))
                 .corner_radius(CornerRadius::same(14))
                 .inner_margin(Margin::same(16))
@@ -1701,7 +1701,7 @@ impl DigCastleApp {
             });
         } else {
             Frame::new()
-                .fill(Color32::from_rgb(13, 25, 43))
+                .fill(CARD_DEEP)
                 .stroke(Stroke::new(1.0_f32, BORDER_SOFT))
                 .corner_radius(CornerRadius::same(14))
                 .inner_margin(Margin::same(16))
@@ -1772,7 +1772,7 @@ impl DigCastleApp {
         );
 
         Frame::new()
-            .fill(Color32::from_rgb(13, 28, 46))
+            .fill(CARD_DEEP)
             .stroke(Stroke::new(1.0_f32, BORDER_SOFT))
             .corner_radius(CornerRadius::same(15))
             .inner_margin(Margin::same(18))
@@ -1965,7 +1965,7 @@ fn render_audit_check(ui: &mut Ui, check: &AuditCheck) {
 
 fn render_container_info(ui: &mut Ui, info: &crate::ContainerInfo) {
     Frame::new()
-        .fill(Color32::from_rgb(13, 25, 43))
+        .fill(CARD_DEEP)
         .stroke(Stroke::new(1.0_f32, BORDER_SOFT))
         .corner_radius(CornerRadius::same(14))
         .inner_margin(Margin::same(16))

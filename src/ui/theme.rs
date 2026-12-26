@@ -6,24 +6,30 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, Stroke, TextStyle, Visuals,
 };
 
-pub const BG: Color32 = Color32::from_rgb(8, 15, 27);
-pub const SIDEBAR: Color32 = Color32::from_rgb(11, 20, 35);
-pub const CARD: Color32 = Color32::from_rgb(17, 30, 49);
-pub const CARD_HOVER: Color32 = Color32::from_rgb(23, 40, 65);
-pub const CARD_ACTIVE: Color32 = Color32::from_rgb(24, 48, 66);
-pub const INPUT_BG: Color32 = Color32::from_rgb(10, 20, 35);
-pub const BORDER: Color32 = Color32::from_rgb(36, 55, 84);
-pub const BORDER_SOFT: Color32 = Color32::from_rgb(28, 44, 68);
-pub const TEXT: Color32 = Color32::from_rgb(235, 242, 251);
-pub const TEXT_SOFT: Color32 = Color32::from_rgb(196, 210, 228);
-pub const MUTED: Color32 = Color32::from_rgb(142, 160, 184);
-pub const MUTED_DIM: Color32 = Color32::from_rgb(95, 116, 143);
-pub const GOLD: Color32 = Color32::from_rgb(238, 188, 101);
-pub const CYAN: Color32 = Color32::from_rgb(82, 214, 232);
-pub const GREEN: Color32 = Color32::from_rgb(92, 216, 162);
-pub const RED: Color32 = Color32::from_rgb(255, 113, 130);
-pub const AMBER: Color32 = Color32::from_rgb(247, 191, 98);
-pub const VIOLET: Color32 = Color32::from_rgb(177, 155, 255);
+// Sweet Paranoia–inspired "sweet neon" palette: deep aubergine surfaces with
+// candy-bright magenta, violet, cyan and lemon accents.
+pub const BG: Color32 = Color32::from_rgb(10, 7, 22);
+pub const SIDEBAR: Color32 = Color32::from_rgb(15, 10, 32);
+pub const CARD: Color32 = Color32::from_rgb(24, 18, 46);
+pub const CARD_HOVER: Color32 = Color32::from_rgb(35, 26, 66);
+pub const CARD_ACTIVE: Color32 = Color32::from_rgb(43, 29, 82);
+pub const CARD_DEEP: Color32 = Color32::from_rgb(18, 13, 38);
+pub const CARD_SUCCESS: Color32 = Color32::from_rgb(15, 35, 47);
+pub const INPUT_BG: Color32 = Color32::from_rgb(14, 10, 29);
+pub const BORDER: Color32 = Color32::from_rgb(64, 46, 110);
+pub const BORDER_SOFT: Color32 = Color32::from_rgb(44, 32, 78);
+pub const TEXT: Color32 = Color32::from_rgb(250, 245, 255);
+pub const TEXT_SOFT: Color32 = Color32::from_rgb(219, 208, 242);
+pub const MUTED: Color32 = Color32::from_rgb(166, 154, 199);
+pub const MUTED_DIM: Color32 = Color32::from_rgb(114, 101, 153);
+pub const GOLD: Color32 = Color32::from_rgb(255, 209, 102);
+pub const CYAN: Color32 = Color32::from_rgb(87, 226, 236);
+pub const GREEN: Color32 = Color32::from_rgb(123, 241, 168);
+pub const RED: Color32 = Color32::from_rgb(255, 107, 154);
+pub const AMBER: Color32 = Color32::from_rgb(255, 196, 90);
+pub const VIOLET: Color32 = Color32::from_rgb(199, 125, 255);
+pub const PINK: Color32 = Color32::from_rgb(255, 111, 216);
+pub const LIME: Color32 = Color32::from_rgb(185, 255, 102);
 
 pub fn tint(color: Color32, alpha: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha)
@@ -47,6 +53,10 @@ pub fn red_tint(alpha: u8) -> Color32 {
 
 pub fn amber_tint(alpha: u8) -> Color32 {
     tint(AMBER, alpha)
+}
+
+pub fn violet_tint(alpha: u8) -> Color32 {
+    tint(VIOLET, alpha)
 }
 
 pub fn regular(size: f32) -> FontId {
@@ -149,8 +159,8 @@ fn dark_visuals() -> Visuals {
     visuals.code_bg_color = INPUT_BG;
     visuals.window_stroke = Stroke::new(1.0_f32, BORDER);
     visuals.hyperlink_color = CYAN;
-    visuals.selection.bg_fill = tint(CYAN, 70);
-    visuals.selection.stroke = Stroke::new(1.0_f32, CYAN);
+    visuals.selection.bg_fill = violet_tint(90);
+    visuals.selection.stroke = Stroke::new(1.0_f32, PINK);
 
     visuals.widgets.noninteractive.bg_fill = CARD;
     visuals.widgets.noninteractive.weak_bg_fill = CARD;
@@ -164,17 +174,17 @@ fn dark_visuals() -> Visuals {
 
     visuals.widgets.hovered.bg_fill = CARD_HOVER;
     visuals.widgets.hovered.weak_bg_fill = CARD_HOVER;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, tint(CYAN, 130));
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, tint(VIOLET, 170));
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT);
 
-    visuals.widgets.active.bg_fill = Color32::from_rgb(27, 51, 76);
-    visuals.widgets.active.weak_bg_fill = Color32::from_rgb(27, 51, 76);
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, CYAN);
+    visuals.widgets.active.bg_fill = Color32::from_rgb(52, 36, 96);
+    visuals.widgets.active.weak_bg_fill = Color32::from_rgb(52, 36, 96);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, PINK);
     visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, TEXT);
 
     visuals.widgets.open.bg_fill = CARD_HOVER;
     visuals.widgets.open.weak_bg_fill = CARD_HOVER;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, tint(CYAN, 150));
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, tint(PINK, 160));
     visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, TEXT);
 
     visuals
